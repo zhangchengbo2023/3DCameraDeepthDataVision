@@ -1,0 +1,81 @@
+#include "mainwindow.h"
+#include "ui_mainwindow.h"
+#include "QsLog/QsLog.h"
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent)
+    , ui(new Ui::MainWindow)
+{
+    ui->setupUi(this);
+    initUiLogger(this);
+
+    camera = CameraWorker::instance();
+    workerThread = new QThread;
+    camera->moveToThread(workerThread);
+    connect(workerThread,&QThread::finished,camera,&QObject::deleteLater);
+    workerThread->start();
+    //QLOG_DEBUG()<<"main thread:"<<QThread::currentThreadId();
+    QCustomPlot* customPlot = new QCustomPlot(ui->widget_curveData);
+
+}
+void MainWindow::initUiLogger(MainWindow *window)
+{
+    //init ui logger
+    QsLogging::Logger& logger =  QsLogging::Logger::instance();
+    logger.setLoggingLevel(QsLogging::DebugLevel);
+    QsLogging::DestinationPtr objectDestination(QsLogging::DestinationFactory::MakeFunctorDestination(window,SLOT(logforUI(QString))));
+    logger.addDestination(objectDestination);
+}
+
+MainWindow::~MainWindow()
+{
+    if(workerThread != nullptr){
+        workerThread->quit();
+        workerThread->wait();
+        delete workerThread;
+    }
+
+    delete ui;
+}
+
+void MainWindow::logforUI(const QString &message)
+{
+    ui->textEdit->append(message);
+}
+
+
+void MainWindow::on_pushButton_init_clicked()
+{
+    //camera->initSdk();
+    QMetaObject::invokeMethod(camera,"initSdk",Qt::QueuedConnection);
+}
+
+void MainWindow::on_pushButton_deinit_clicked()
+{
+    //camera->uninitSdk();
+    QMetaObject::invokeMethod(camera,"uninitSdk",Qt::QueuedConnection);
+}
+
+void MainWindow::on_pushButton_connectDev_clicked()
+{
+    //QLOG_DEBUG()<<ui->lineEdit_3->text();
+    //camera->connectDevice(ui->lineEdit_3->text());
+    QString ip = ui->lineEdit_3->text();
+    QMetaObject::invokeMethod(camera,"connectDevice",Qt::QueuedConnection,Q_ARG(QString,ip));
+}
+
+void MainWindow::on_pushButton_startgrab_clicked()
+{
+    //camera->startGrabbing();
+    QMetaObject::invokeMethod(camera,"startGrabbing",Qt::QueuedConnection);
+}
+
+void MainWindow::on_pushButton_stopgrab_clicked()
+{
+    //camera->stopGrabbing();
+    QMetaObject::invokeMethod(camera,"stopGrabbing",Qt::QueuedConnection);
+}
+
+void MainWindow::on_pushButton_init_2_clicked()
+{
+    QMetaObject::invokeMethod(camera,"testGrab",Qt::QueuedConnection);
+}
